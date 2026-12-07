@@ -24,7 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             services.generation.stop()
             services.qr_jobs.close()
 
-    app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
+    app = FastAPI(title="Teddy Hospital X-Ray", lifespan=lifespan)
 
     app.add_middleware(
         CORSMiddleware,
