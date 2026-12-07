@@ -19,16 +19,22 @@ try:
         ChromaImg2ImgPipeline,
         ChromaTransformer2DModel,
     )
-    from mistralai.client import Mistral
 except ImportError as exc:
     torch = None  # type: ignore[assignment]
     AutoPipelineForImage2Image = None  # type: ignore[assignment]
     ChromaImg2ImgPipeline = None  # type: ignore[assignment]
     ChromaTransformer2DModel = None  # type: ignore[assignment]
-    Mistral = None  # type: ignore[assignment]
     _CHROMA_IMPORT_ERROR: ImportError | None = exc
 else:
     _CHROMA_IMPORT_ERROR = None
+
+try:
+    from mistralai.client import Mistral
+except ImportError as exc:
+    Mistral = None  # type: ignore[assignment]
+    _MISTRAL_IMPORT_ERROR: ImportError | None = exc
+else:
+    _MISTRAL_IMPORT_ERROR = None
 
 #
 # Module level parameters of the workflow. You might want to occasionally work on these, but it
@@ -55,6 +61,7 @@ Limbs, hands, feet, ears, and tail (if present) must have anatomically plausible
 Include only bones and soft-tissue glow; no internal organs or disturbing anatomical details.
 Soft-tissue glow should create a gentle, non-creepy X-ray effect, emphasizing bone contrast while allowing for a subtle outline of the body and limbs.
 Present the X-ray in a clean, clinical radiographic style with a neutral or black background, without any horror elements or unsettling features.
+Do not include any writing or graphic annotations: no labels, captions, letters, numbers, symbols, measurements, watermarks, logos, borders, or UI elements anywhere in the image.
 Your output must be only the final FLUX prompt, written in natural language, descriptive, precise, and fully self-contained.
 Example output structure (you must replace placeholders with accurate descriptions from the image):
 A realistic medical-style X-ray image of a [detailed animal type and description], with its [head facing direction], [pose], [detailed limb proportions], and [specific features like ear size, hand shape, tail presence]. The X-ray reveals a biologically plausible skeletal structure matching its proportions, with elongated bones in the [arms/legs], defined phalanges in [hands/feet], a simplified ribcage, vertebral column following the posture, and structural support in the [ears/tail if applicable]. The soft tissue appears as a gentle, semi-transparent glow outlining the body and limbs. The image is set on a clean, black radiographic background, realistic and educational in style, without any creepy or unsettling features."""
@@ -91,6 +98,16 @@ def _require_chroma_dependencies() -> None:
             "`pip install -r runner/requirements-chroma.txt`. "
             f"Original import error: {_CHROMA_IMPORT_ERROR}"
         ) from _CHROMA_IMPORT_ERROR
+
+
+def _require_mistral_dependency() -> None:
+    if Mistral is None:
+        raise RuntimeError(
+            "Mistral prompt-generation dependency is missing. Install it with "
+            "`pip install -r runner/requirements-runway.txt` or "
+            "`pip install -r runner/requirements-chroma.txt`. "
+            f"Original import error: {_MISTRAL_IMPORT_ERROR}"
+        ) from _MISTRAL_IMPORT_ERROR
 
 
 def _normalize_animal_type_hint(raw_hint: Any) -> str:
@@ -330,7 +347,7 @@ def generate_prompt_with_mistral(
     if not model.strip():
         raise ValueError("Missing VLM model name.")
 
-    _require_chroma_dependencies()
+    _require_mistral_dependency()
     assert Mistral is not None
 
     client = Mistral(api_key=cleaned_api_key)

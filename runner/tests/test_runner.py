@@ -14,6 +14,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import runner.dummy as dummy_module
+import runner.runway as runway_module
 import runner.runner as runner_module
 from runner.core import WorkflowBase, create_workflow, list_workflows
 
@@ -85,6 +86,59 @@ def test_create_workflow_is_case_insensitive_for_registered_workflows() -> None:
 
 def test_chroma_workflow_is_registered() -> None:
     assert "chroma" in list_workflows()
+
+
+def test_runway_workflow_is_registered() -> None:
+    assert "runway" in list_workflows()
+
+
+def test_runway_prompt_uses_chroma_anatomy_formulations() -> None:
+    prompt = runway_module.build_runway_prompt(animal_type_hint="bear")
+
+    assert "complete skull" in prompt
+    assert "biologically plausible skeletal structure" in prompt
+    assert "soft-tissue glow" in prompt
+    assert "bear" in prompt
+
+
+def test_chroma_vlm_prompt_suppresses_writing() -> None:
+    instruction = runner_module.chroma.build_vlm_prompt_instruction(
+        animal_type_hint="bear"
+    )
+
+    assert "no labels, captions, letters, numbers" in instruction
+
+
+def test_runway_serializes_reference_image_as_data_uri() -> None:
+    data_uri = runway_module._serialize_image_to_data_uri(
+        Image.new("RGBA", (4, 4), color=(10, 20, 30, 128))
+    )
+
+    assert data_uri.startswith("data:image/jpeg;base64,")
+    assert len(data_uri) > len("data:image/jpeg;base64,")
+
+
+def test_runway_setup_requires_api_key_and_model() -> None:
+    workflow = runway_module.RunwayWorkflow()
+    with pytest.raises(RuntimeError, match="mistral-api-key"):
+        workflow.setup()
+
+    workflow.configure(mistral_api_key="mistral-key")
+    with pytest.raises(RuntimeError, match="runway-api-key"):
+        workflow.setup()
+
+    workflow.configure(runway_api_key="runway-key")
+    with pytest.raises(RuntimeError, match="runway-model"):
+        workflow.setup()
+
+
+def test_runway_reference_tags_are_limited_to_gen4_models() -> None:
+    workflow = runway_module.RunwayWorkflow()
+    workflow.configure(runway_model="seedream5.5")
+    assert workflow._supports_reference_tags() is False
+
+    workflow.configure(runway_model="gen4_image")
+    assert workflow._supports_reference_tags() is True
 
 
 def test_chroma_setup_requires_dependency_file_when_imports_fail(monkeypatch) -> None:
@@ -1299,6 +1353,34 @@ def test_cli_passes_mistral_api_key_into_run_runner(monkeypatch) -> None:
 
     assert result.exit_code == 0
     assert captured["mistral_api_key"] == "test-key"
+
+
+def test_cli_passes_runway_configuration_into_run_runner(monkeypatch) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_run_runner(**kwargs: Any) -> None:
+        captured.update(kwargs)
+
+    monkeypatch.setattr(runner_module, "run_runner", fake_run_runner)
+    result = CliRunner().invoke(
+        runner_module.cli,
+        [
+            "--workflow",
+            "runway",
+            "--server",
+            "http://backend:8000",
+            "--password",
+            "pw",
+            "--runway-api-key",
+            "test-key",
+            "--runway-model",
+            "gen4_image",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert captured["runway_api_key"] == "test-key"
+    assert captured["runway_model"] == "gen4_image"
 
 
 def test_cli_passes_no_watermark_into_run_runner(monkeypatch) -> None:

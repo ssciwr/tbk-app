@@ -17,7 +17,7 @@ import click
 import requests
 from PIL import Image, ImageDraw, ImageFont, ImageStat
 
-from . import chroma, dummy  # noqa: F401
+from . import chroma, dummy, runway  # noqa: F401
 from .core import WorkflowBase, create_workflow, list_workflows
 
 WATERMARK_PATH = "watermark.png"
@@ -528,13 +528,18 @@ def run_runner(
     debug: bool = False,
     no_watermark: bool = False,
     mistral_api_key: str | None = None,
+    runway_api_key: str | None = None,
+    runway_model: str | None = None,
 ) -> None:
     workflow = create_workflow(workflow_name)
     configure = getattr(workflow, "configure", None)
     if callable(configure):
-        configure(
-            mistral_api_key=mistral_api_key,
-        )
+        configuration: dict[str, Any] = {"mistral_api_key": mistral_api_key}
+        if runway_api_key is not None:
+            configuration["runway_api_key"] = runway_api_key
+        if runway_model is not None:
+            configuration["runway_model"] = runway_model
+        configure(**configuration)
 
     if not workflow.is_available():
         raise click.ClickException(
@@ -719,6 +724,16 @@ def run_runner(
     "--mistral-api-key",
     help="Mistral API key used for VLM prompt generation.",
 )
+@click.option(
+    "--runway-api-key",
+    envvar="RUNWAY_API_KEY",
+    help="Runway API key used for text-to-image generation.",
+)
+@click.option(
+    "--runway-model",
+    envvar="RUNWAY_MODEL",
+    help="Runway image model name (for example gen4_image).",
+)
 def cli(
     workflow: str,
     server: str,
@@ -726,6 +741,8 @@ def cli(
     debug: bool,
     no_watermark: bool,
     mistral_api_key: str | None,
+    runway_api_key: str | None,
+    runway_model: str | None,
 ) -> None:
     logging.basicConfig(
         level=logging.INFO,
@@ -738,6 +755,8 @@ def cli(
         debug=debug,
         no_watermark=no_watermark,
         mistral_api_key=mistral_api_key,
+        runway_api_key=runway_api_key,
+        runway_model=runway_model,
     )
 
 

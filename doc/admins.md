@@ -70,7 +70,7 @@ You can then run the generation service with the `tbk-runner` executable. An ove
 Usage: tbk-runner [OPTIONS]
 
 Options:
-  --workflow [chroma|dummy]  Workflow implementation to run.  [required]
+  --workflow [chroma|dummy|runway]  Workflow implementation to run.  [required]
   --server TEXT              Backend base URL (for example
                              http://backend:8000).  [required]
   --password TEXT            Shared worker password used to obtain backend
@@ -79,6 +79,8 @@ Options:
                              artifacts when supported).
   --no-watermark             Skip watermark generation and overlay.
   --mistral-api-key TEXT     Mistral API key used for VLM prompt generation.
+  --runway-api-key TEXT      Runway API key used for text-to-image generation.
+  --runway-model TEXT        Runway image model name (for example gen4_image).
   --help                     Show this message and exit.
 ```
 
@@ -105,6 +107,35 @@ The MistralAI setup as of April 2026 is:
 * Supply this API key via `--mistral-api-key`.
 
 Because of this flow, the GPU runner host needs outbound HTTPS access to the MistralAI API endpoints.
+
+### Runway workflow
+
+The Runway workflow uses the same two-stage prompt preparation as Chroma: Mistral analyses the
+input image and writes the X-ray prompt, then Runway performs reference-guided text-to-image
+generation using the original plush image. It requires a Mistral API key, a Runway API key, and
+the name of the Runway image model to use:
+
+```bash
+tbk-runner \
+  --workflow runway \
+  --server http://backend:8000 \
+  --password YOUR_SHARED_PASSWORD \
+  --mistral-api-key YOUR_MISTRAL_API_KEY \
+  --runway-api-key YOUR_RUNWAY_API_KEY \
+  --runway-model gen4_image
+```
+
+`RUNWAY_API_KEY` and `RUNWAY_MODEL` may be used instead of the corresponding command-line
+options. The prompt uses the same friendly, medically plausible skeletal/X-ray formulations as
+the Chroma workflow, including an explicit skull and jaw, but derives the animal description from
+the optional animal type configured for the case.
+
+For a Runway-only runner, install the Mistral client instead of the Chroma model dependencies:
+
+```bash
+python -m pip install ./runner
+python -m pip install -r runner/requirements-runway.txt
+```
 
 ## Storage Configuration
 
