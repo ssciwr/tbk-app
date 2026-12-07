@@ -17,9 +17,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.services = services
+        services.generation.start()
         try:
             yield
         finally:
+            services.generation.stop()
             services.qr_jobs.close()
 
     app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)

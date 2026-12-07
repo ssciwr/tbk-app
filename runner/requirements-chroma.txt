@@ -1,5 +1,0 @@
-diffusers
-mistralai
-peft
-torch
-transformers

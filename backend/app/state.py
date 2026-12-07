@@ -7,6 +7,7 @@ from threading import RLock
 from fastapi import Request
 
 from .config import Settings
+from .generation import GenerationService
 from .qr import QRJobManager
 from .queue import CaseQueue
 from .storage import StorageProvider, create_storage_provider
@@ -50,6 +51,7 @@ class Services:
     queue: CaseQueue
     qr_jobs: QRJobManager
     runner_heartbeat: RunnerHeartbeatTracker
+    generation: GenerationService
 
 
 def build_services(settings: Settings) -> Services:
@@ -60,12 +62,14 @@ def build_services(settings: Settings) -> Services:
     )
     qr_jobs = QRJobManager(storage)
     runner_heartbeat = RunnerHeartbeatTracker()
+    generation = GenerationService(queue=queue, settings=settings)
     return Services(
         settings=settings,
         storage=storage,
         queue=queue,
         qr_jobs=qr_jobs,
         runner_heartbeat=runner_heartbeat,
+        generation=generation,
     )
 
 

@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     CAROUSEL_AUTOPLAY_SECONDS: int = 5
     FRACTURE_EDITOR_ENABLED: bool = True
 
+    MISTRAL_API_KEY: str = ""
+    MISTRAL_MODEL: str = "ministral-14b-latest"
+    RUNWAY_API_KEY: str = ""
+    RUNWAY_MODEL: str = "seedream5.5"
+    RUNWAY_API_URL: str = "https://api.dev.runwayml.com/v1"
+    RUNWAY_TASK_TIMEOUT_SECONDS: float = 600.0
+    RUNWAY_POLL_SECONDS: float = 1.0
+
     STORAGE_PROVIDER: Literal["local", "seafile"] = "local"
 
     LOCAL_STORAGE_ROOT: Path = Path("./data/storage")
